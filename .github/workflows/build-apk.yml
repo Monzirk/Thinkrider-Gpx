@@ -1,0 +1,87 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install
+        run: npm install --no-audit --no-fund
+
+      - name: Test the native bridge in headless Chrome
+        run: npm test
+        env:
+          CHROME: /usr/bin/google-chrome
+
+      - name: Build the bridge
+        run: npm run build
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Create the Android project
+        run: |
+          npx cap add android
+          # every build gets a higher version, so a new APK installs over the old one
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle
+          npx cap sync android
+
+      # The same signing key must be used for every build, or Android refuses to
+      # update the app and you have to uninstall it (losing saved rides and settings).
+      # Best: add a repo secret ANDROID_DEBUG_KEYSTORE_B64 (base64 of a debug.keystore).
+      # Without it, the key is kept in the Actions cache, which GitHub clears after 7 idle days.
+      - name: Restore signing key from cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/debug.keystore
+          key: gpx-ride-debug-keystore-v1
+
+      - name: Use signing key from secret, if set
+        env:
+          KS: ${{ secrets.ANDROID_DEBUG_KEYSTORE_B64 }}
+        run: |
+          mkdir -p ~/.android
+          if [ -n "$KS" ]; then echo "$KS" | base64 -d > ~/.android/debug.keystore; echo "Using keystore from secret"; fi
+
+      - name: Build APK
+        working-directory: android
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Name the APK
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk "dist/GPX-Ride-1.0.${{ github.run_number }}.apk"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GPX-Ride-1.0.${{ github.run_number }}
+          path: dist/*.apk
+
+      - name: Publish release (main branch only)
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v1.0.${{ github.run_number }}" dist/*.apk \
+            --title "GPX Ride 1.0.${{ github.run_number }}" \
+            --notes "Android build of commit ${GITHUB_SHA::7}. On your phone: open this page, download the .apk, and allow your browser to install apps if asked." \
+            --latest

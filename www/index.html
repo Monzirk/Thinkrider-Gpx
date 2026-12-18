@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e8e5df">
+<title>GPX Ride</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 10.2 12 4l8 6.2V19a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M9 15c1.7 1.4 4.3 1.4 6 0"/></symbol>
+  <symbol id="i-bike" viewBox="0 0 24 24"><circle cx="5.5" cy="16.5" r="3.5"/><circle cx="18.5" cy="16.5" r="3.5"/><path d="M5.5 16.5 9 9h6l3.5 7.5M9 9l3 7.5M14 6h2.5"/></symbol>
+  <symbol id="i-bars" viewBox="0 0 24 24"><path d="M4 20v-6M9 20V9M14 20v-8M19 20V5"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-bt" viewBox="0 0 24 24"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17M8 14h.01M12 14h.01M16 14h.01"/></symbol>
+  <symbol id="i-calplus" viewBox="0 0 24 24"><path d="M20.5 12V8a3 3 0 0 0-3-3h-11a3 3 0 0 0-3 3v9a3 3 0 0 0 3 3H12M3.5 10h17M8 3v4M16 3v4M18 15v6M15 18h6"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 3 5 14h6l-1 7 8-11h-6z"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+</svg>
+
+<input id="file" type="file" accept=".gpx,application/gpx+xml" hidden>
+<input id="wFile" type="file" accept=".zwo,.erg,.mrc,.xml,.txt" hidden>
+
+<!-- ============ HOME ============ -->
+<section class="page" data-view="home">
+  <div class="banner" id="resume" hidden>
+    <span class="txt" id="resumeInfo"></span>
+    <button class="b-btn" id="btResume">Resume</button>
+    <button class="x" id="btDiscard" aria-label="Discard saved ride">×</button>
+  </div>
+  <div class="top">
+    <h1>Ride</h1>
+    <button class="pill" data-goto="workouts"><svg class="i" style="width:19px;height:19px"><use href="#i-cal"/></svg><span id="vMonth">Plan</span></button>
+    <button class="round" id="btAddRoute" aria-label="Load a GPX route"><svg class="i"><use href="#i-calplus"/></svg></button>
+  </div>
+  <div class="week" id="week"></div>
+
+  <div class="stack dropzone">
+    <button class="card tap" id="fRoute">
+      <div class="item">
+        <span class="ic"><svg class="i"><use href="#i-route"/></svg></span>
+        <span style="min-width:0"><span class="t" id="hRoute">No route loaded</span><span class="sub" id="hRouteSub">Tap to load a GPX file</span></span>
+      </div>
+      <div class="foot">
+        <span class="b" id="hRouteBadge"><span class="d"></span>Not loaded</span>
+        <span class="meta"><svg class="i" style="width:18px;height:18px"><use href="#i-route"/></svg>GPX route</span>
+      </div>
+    </button>
+    <div class="card">
+      <div class="item" id="fWork" style="cursor:pointer">
+        <span class="ic"><svg class="i"><use href="#i-bars"/></svg></span>
+        <span style="min-width:0"><span class="t" id="hWork">Free ride</span><span class="sub" id="hWorkSub">Trainer follows the route's hills</span></span>
+      </div>
+      <div class="foot">
+        <span class="b" id="hWorkBadge"><span class="d"></span>Sim mode</span>
+        <span class="toggle"><button id="segFree">Free</button><button id="segWork">Workout</button></span>
+      </div>
+    </div>
+    <div class="duo">
+      <div class="box"><label for="sFtp">FTP (W)</label><input id="sFtp" type="number" inputmode="numeric" step="5" value="220"></div>
+      <div class="box"><label for="sRider">Rider weight (kg)</label><input id="sRider" type="number" inputmode="decimal" step="0.5" value="70"></div>
+    </div>
+    <button class="cta" id="btStart">Start Ride <svg class="i"><use href="#i-arrow"/></svg></button>
+  </div>
+
+  <h2 class="sec"><span id="homePlanTitle">Today's plan</span><a data-goto="workouts">All workouts</a></h2>
+  <div class="card" id="homePlan"></div>
+
+  <h2 class="sec">Devices</h2>
+  <div class="qas">
+    <button class="qa" data-act="trainer" data-conn="trainer"><span class="ic"><svg class="i"><use href="#i-bt"/></svg></span>Trainer<small data-connlbl="trainer">Not connected</small></button>
+    <button class="qa" data-act="hr" data-conn="hr"><span class="ic"><svg class="i"><use href="#i-heart"/></svg></span>Heart rate<small data-connlbl="hr">Not connected</small></button>
+    <button class="qa" data-goto="settings"><span class="ic"><svg class="i"><use href="#i-menu"/></svg></span>Settings<small>Bike, saving</small></button>
+  </div>
+</section>
+
+<!-- ============ RIDE ============ -->
+<section class="page" data-view="ride" hidden>
+  <div class="top">
+    <h1 id="rName">Ride</h1>
+    <span class="pill" id="rInfo">No route</span>
+    <button class="round" data-act="trainer" data-conn="trainer" aria-label="Connect trainer"><svg class="i"><use href="#i-bt"/></svg></button>
+  </div>
+  <div class="rsub" id="rWork">Free ride</div>
+  <div class="ctl">
+    <button class="pill dark" id="btGo" disabled>Start</button>
+    <button class="pill" id="btFinish" disabled>Finish</button>
+    <button class="pill" id="btReset" disabled>Restart</button>
+  </div>
+  <div class="card empty dropzone" id="rideEmpty">
+    <span class="ic"><svg class="i"><use href="#i-route"/></svg></span>
+    <h3>No route yet</h3>
+    <p>Load a GPX file, or drop it anywhere on this page.</p>
+    <button class="pill dark" id="btLoad2">Load GPX</button>
+  </div>
+  <div class="ridegrid" id="rideApp" hidden>
+    <div class="col">
+      <div class="card wbox" id="wbox" hidden>
+        <div><div class="k" id="kTarget">Target</div><div class="v" id="vTarget">–</div><div class="s" id="sTarget"></div></div>
+        <div><div class="k">Interval left</div><div class="v" id="vLeft">–</div><div class="s" id="sStep"></div></div>
+        <div><div class="k">Next</div><div class="v" id="vNextStep">–</div><div class="s" id="sNextStep"></div></div>
+        <div class="wctl">
+          <button class="pill sm on" id="btErg">ERG</button>
+          <button class="pill sm" id="btMinus">−5%</button>
+          <span class="pill sm" id="vInt">100%</span>
+          <button class="pill sm" id="btPlus">+5%</button>
+          <button class="pill sm" id="btSkip">Skip interval</button>
+        </div>
+      </div>
+      <div class="card" id="wchartCard" hidden><canvas id="wchart"></canvas></div>
+      <div class="stats">
+        <div class="tile big"><div class="k">Power</div><div class="v" id="vPow">0<small>W</small></div></div>
+        <div class="tile"><div class="k">Gradient</div><div class="v" id="vGrade">0.0<small>%</small></div></div>
+        <div class="tile"><div class="k">Speed</div><div class="v" id="vSpd">0.0<small>km/h</small></div></div>
+        <div class="tile"><div class="k">Cadence</div><div class="v" id="vCad">–<small>rpm</small></div></div>
+        <div class="tile"><div class="k">Heart rate</div><div class="v" id="vHr">–<small>bpm</small></div></div>
+        <div class="tile"><div class="k">Time</div><div class="v" id="vTime">0:00</div></div>
+        <div class="tile"><div class="k">Distance</div><div class="v" id="vDist">0.00<small>km</small></div></div>
+        <div class="tile"><div class="k" id="kRem">Remaining</div><div class="v" id="vRem">0.00<small>km</small></div></div>
+        <div class="tile"><div class="k">Climbed</div><div class="v" id="vClimb">0<small>m</small></div></div>
+        <div class="tile"><div class="k">Avg power</div><div class="v" id="vAvgP">0<small>W</small></div></div>
+        <div class="tile"><div class="k">Next 500 m</div><div class="v" id="vNext">0.0<small>%</small></div></div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="card mapcard"><div id="map"><canvas id="mapfb"></canvas></div></div>
+      <div class="card prof">
+        <div class="row"><span>Elevation</span><span id="rInfo2"></span></div>
+        <canvas id="prof"></canvas>
+        <canvas id="ahead"></canvas>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ WORKOUTS ============ -->
+<section class="page" data-view="workouts" hidden>
+  <div class="top">
+    <h1>Workouts</h1>
+    <button class="pill" id="btImport">Import</button>
+    <button class="round" id="btNewWork" aria-label="Write your own workout"><svg class="i"><use href="#i-plus"/></svg></button>
+  </div>
+  <div class="card">
+    <div class="duo">
+      <div class="box"><label for="sPlan">Training plan</label><select id="sPlan"></select></div>
+      <div class="box"><label for="sPlanStart">Starts (a Monday)</label><input id="sPlanStart" type="date"></div>
+    </div>
+    <div id="planToday" style="margin-top:14px"></div>
+  </div>
+
+  <h2 class="sec"><span id="stepsTitle">Current workout</span><a id="btNoWork">Free ride instead</a></h2>
+  <div class="tl" id="steps"></div>
+
+  <h2 class="sec">Presets</h2>
+  <div class="list" id="presetList"></div>
+
+  <h2 class="sec" id="ownTitle">Your own workout</h2>
+  <div class="card">
+    <textarea class="code-ed" id="wText" spellcheck="false" aria-label="Workout text"></textarea>
+    <p class="hint">One step per line or comma: <code>10m 40-70%</code> ramp, <code>3x(8m 95%, 3m 55%)</code>, <code>5m 200W</code>, <code>90s 120%</code>, <code>10m free</code> (ride the hills, no ERG). Percent is of FTP.</p>
+    <div class="btns" style="margin-top:12px"><button class="pill dark sm" id="btUseText">Use this workout</button></div>
+    <canvas id="wprev"></canvas>
+    <div id="wsum"></div>
+  </div>
+</section>
+
+<!-- ============ SETTINGS ============ -->
+<section class="page" data-view="settings" hidden>
+  <div class="top"><h1>Settings</h1></div>
+  <div class="form">
+    <div class="box"><label for="sBike">Bike weight (kg)</label><input id="sBike" type="number" step="0.5" value="9"></div>
+    <div class="box"><label for="sDiff">Sim difficulty (%)</label><input id="sDiff" type="number" step="5" min="0" max="100" value="60"></div>
+    <div class="box"><label for="sCda">CdA (m²)</label><input id="sCda" type="number" step="0.01" value="0.32"></div>
+    <div class="box"><label for="sCrr">Rolling resistance Crr</label><input id="sCrr" type="number" step="0.001" value="0.004"></div>
+    <div class="box"><label for="sWatts">Manual watts (no trainer)</label><input id="sWatts" type="number" step="10" value="180"></div>
+  </div>
+  <p class="hint" style="margin:12px 6px 0">In ERG the trainer holds the target watts; your speed comes from those watts on the real gradient. Free steps and ERG-off use sim mode (gradient × difficulty, descents at half). With no trainer connected the app rides at the workout target or manual watts, so you can test a route.</p>
+  <h2 class="sec">Ride folder</h2>
+  <div class="card">
+    <div class="item">
+      <span class="ic"><svg class="i"><use href="#i-cal"/></svg></span>
+      <span style="min-width:0"><span class="t" id="folderName">Not chosen</span><span class="sub">Finished rides save here as TCX, so OneDrive syncs them. Laptop Chrome only; on Android use Share.</span></span>
+    </div>
+    <div class="foot"><span></span><button class="b-btn" id="btFolder">Choose folder</button></div>
+  </div>
+</section>
+
+<nav class="nav">
+  <a data-goto="home" class="on"><svg class="i"><use href="#i-home"/></svg><span>Home</span></a>
+  <a data-goto="ride"><svg class="i"><use href="#i-bike"/></svg><span>Ride</span></a>
+  <a data-goto="workouts"><svg class="i"><use href="#i-bars"/></svg><span>Workouts</span></a>
+  <a data-goto="settings"><svg class="i"><use href="#i-menu"/></svg><span>Settings</span></a>
+</nav>
+
+<div id="toast" role="status"></div>
+
+<div id="done"><div class="sheet">
+  <h2>Ride complete</h2>
+  <dl id="doneStats"></dl>
+  <p id="saveNote" class="note"></p>
+  <div class="btns">
+    <button class="pill dark sm" id="btFolderSave" hidden>Save to folder</button>
+    <button class="pill sm" id="btExport" style="background:var(--soft)">Download TCX</button>
+    <button class="pill sm" id="btShare" hidden style="background:var(--soft)">Share…</button>
+    <button class="pill sm" id="btClose" style="background:var(--soft)">Close</button>
+  </div>
+</div></div>
+
+<script src="native-bridge.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

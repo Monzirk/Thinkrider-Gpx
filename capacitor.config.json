@@ -1,0 +1,8 @@
+{
+  "appId": "com.monzirk.gpxride",
+  "appName": "GPX Ride",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "name": "gpx-ride",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GPX Ride: indoor smart-trainer app (GPX routes + ERG workouts), packaged for Android with Capacitor.",
+  "scripts": {
+    "build:bridge": "esbuild src/native-bridge.js --bundle --format=iife --target=chrome90 --outfile=www/native-bridge.js",
+    "build": "npm run build:bridge",
+    "test:build": "esbuild src/native-bridge.js --bundle --format=iife --outfile=test/out/native-bridge.js --alias:@capacitor/core=./test/mocks.js --alias:@capacitor-community/bluetooth-le=./test/mocks.js --alias:@capacitor/filesystem=./test/mocks.js --alias:@capacitor/share=./test/mocks.js --alias:@capacitor-community/keep-awake=./test/mocks.js && cp www/index.html www/app.css www/app.js test/out/",
+    "test": "npm run test:build && node test/bridge.test.mjs"
+  },
+  "dependencies": {
+    "@capacitor-community/bluetooth-le": "9.0.0",
+    "@capacitor-community/keep-awake": "9.0.0",
+    "@capacitor/android": "9.2.0",
+    "@capacitor/core": "9.2.0",
+    "@capacitor/filesystem": "9.0.0",
+    "@capacitor/share": "9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.0",
+    "esbuild": "^0.25.0",
+    "puppeteer-core": "23.11.1"
+  }
+}
